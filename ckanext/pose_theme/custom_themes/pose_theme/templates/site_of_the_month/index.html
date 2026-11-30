@@ -1,0 +1,662 @@
+{% extends "page.html" %}
+
+{#
+  Site of the Month feature page (sotm_blueprint.py).
+
+  site        the featured site package
+  month       its sotm_month (YYYY-MM)
+  is_current  whether month is the current month
+  schema      the site schema, for choice labels
+  discussion  the site's forum thread (url, topic_id, topic_url, op_html),
+              or None
+  crawl       the weekly ecosystem crawl (portals per extension), or None when it couldn't be fetched
+#}
+
+{% set title = (site.title or site.name) if site else '' %}
+{% set month_label = h.render_datetime(month ~ '-01', date_format='%B %Y') if site else '' %}
+{% set image = h.pose_theme_thumbnail_url(site) if site else None %}
+{% set image_src = h.get_image_url(image) if image else None %}
+{% set has_discussion = discussion is not none and discussion %}
+{% set share_url = h.url_for('site_of_the_month.read', month=month, qualified=True) if site else '' %}
+{% set share_text = _('{title} is the CKAN Site of the Month for {month}').format(title=title, month=month_label) if site else '' %}
+
+{% macro choice_label(field_name, value) -%}
+  {%- set field = h.scheming_field_by_name(schema.dataset_fields, field_name) if schema else None -%}
+  {{- h.scheming_choices_label(h.scheming_field_choices(field), value) if field else value -}}
+{%- endmacro %}
+
+{% macro ribbon() -%}
+  <span class="sotm-ribbon" aria-hidden="true">
+    <span class="sotm-ribbon-label">{{ _('SOTM') }}</span>
+    <span class="sotm-ribbon-date">{{ h.render_datetime(month ~ '-01', date_format='%b %Y') }}</span>
+  </span>
+{%- endmacro %}
+
+{% block subtitle %}{% if site %}{{ title }} {{ g.template_title_delimiter }} {{ _('Site of the Month, {month}').format(month=month_label) }}{% else %}{{ _('Site of the Month') }}{% endif %}{% endblock %}
+
+{% block head_extras %}
+  {{ super() }}
+  {% if site %}
+    {% set description = h.markdown_extract(site.notes, extract_length=200)|forceescape %}
+    <meta name="description" content="{{ description }}">
+    <meta property="og:title" content="{{ title }} {{ g.template_title_delimiter }} {{ _('Site of the Month, {month}').format(month=month_label) }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ h.url_for('site_of_the_month.read', month=month, qualified=True) }}">
+    {% if image_src %}
+      <meta property="og:image" content="{{ image_src if image_src.startswith('http') else h.url_for_static(image_src, qualified=True) }}">
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block breadcrumb_content %}
+  {% if site %}
+    <li>{{ h.nav_link(_('Site of the Month'), named_route='site_of_the_month.index') }}</li>
+    <li class="active"><a href="{{ h.url_for('site_of_the_month.read', month=month) }}" aria-current="page">{{ month_label }}</a></li>
+  {% else %}
+    <li class="active"><a href="{{ h.url_for('site_of_the_month.index') }}" aria-current="page">{{ _('Site of the Month') }}</a></li>
+  {% endif %}
+{% endblock %}
+
+{% block styles %}
+  {{ super() }}
+  <style>
+/* Site of the Month. Values are the catalogue theme's own (assets/scss/
+   _variables.scss and the insights page): Satoshi, the grey scale, #e4e7ec
+   rules, 12px corners and the #d9534f Site of the Month red. The red is
+   darkened to #b42f2b for text so small type keeps a 4.5:1 contrast, and
+   to #8f2522 for links while pressed. */
+:root {
+  --sotm-ink: #101828;
+  --sotm-text: #344054;
+  --sotm-mute: #667085;
+  --sotm-line: #e4e7ec;
+  --sotm-faint: #f2f4f7;
+  --sotm-paper: #ffffff;
+  --sotm-accent: #d9534f;
+  --sotm-accent-ink: #b42f2b;
+  --sotm-font: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sotm-radius: 12px;
+  --sotm-radius-sm: 6px;
+  --sotm-accent-deep: #8f2522;
+}
+.sotm {
+  font-family: var(--sotm-font);
+  color: var(--sotm-text);
+  padding-bottom: 24px;
+}
+.sotm *,
+.sotm *::before,
+.sotm *::after { box-sizing: border-box; }
+
+.sotm a:focus-visible,
+.sotm .btn:focus-visible {
+  outline: 2px solid var(--sotm-accent);
+  outline-offset: 3px;
+  transition: none;
+}
+
+/* Hero: the portal's name and month beside its own homepage. */
+.sotm-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 16px 0 56px;
+}
+@media (min-width: 992px) {
+  .sotm-hero.has-shot { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; }
+}
+.sotm-title {
+  margin: 0 0 12px;
+  font-family: var(--sotm-font);
+  font-size: clamp(2rem, 1.25rem + 2.5vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.08;
+  color: var(--sotm-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+.sotm-when {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--sotm-accent-ink);
+}
+.sotm-when .fa { color: var(--sotm-accent); }
+.sotm-lede {
+  margin: 0 0 28px;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--sotm-mute);
+}
+.sotm-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.sotm-shot {
+  position: relative;
+  display: block;
+  margin: 0;
+  border: 1px solid var(--sotm-line);
+  border-radius: var(--sotm-radius);
+  overflow: hidden;
+  background: var(--sotm-faint);
+}
+.sotm-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* The Site of the Month ribbon, as on the site's own page
+   (scheming/package/read_site.html), set larger for the hero. */
+.sotm-ribbon {
+  position: absolute;
+  top: 30px;
+  left: -50px;
+  width: 210px;
+  padding: 8px 0 7px;
+  background: var(--sotm-accent);
+  color: var(--sotm-paper);
+  text-align: center;
+  line-height: 1.2;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.22);
+  pointer-events: none;
+}
+.sotm-ribbon-label { display: block; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; opacity: 0.9; }
+.sotm-ribbon-date { display: block; font-size: 0.9375rem; font-weight: 700; }
+@media (max-width: 575px) {
+  .sotm-ribbon { top: 18px; left: -42px; width: 150px; padding: 5px 0 4px; }
+  .sotm-ribbon-label { font-size: 0.5625rem; }
+  .sotm-ribbon-date { font-size: 0.75rem; }
+}
+
+/* Sections */
+.sotm-section {
+  padding: 48px 0;
+  border-top: 1px solid var(--sotm-line);
+}
+.sotm-heading {
+  margin: 0 0 24px;
+  text-wrap: balance;
+  font-family: var(--sotm-font);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sotm-ink);
+}
+@media (min-width: 992px) {
+  .sotm-heading { font-size: 1.75rem; }
+}
+
+/* About: the description beside the facts */
+.sotm-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 992px) {
+  .sotm-about.has-notes { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; }
+}
+.sotm-notes {
+  max-width: 68ch;
+  font-size: 1.125rem;
+  line-height: 1.7;
+  color: var(--sotm-text);
+}
+.sotm-notes > :first-child { margin-top: 0; }
+.sotm-notes > :last-child { margin-bottom: 0; }
+.sotm-notes a { color: var(--sotm-accent-ink); }
+
+.sotm-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-self: start;
+  align-content: start;
+  margin: 0;
+  border-top: 1px solid var(--sotm-line);
+  font-size: 1rem;
+}
+.sotm-facts dt,
+.sotm-facts dd {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--sotm-line);
+}
+.sotm-facts dt {
+  padding-right: 24px;
+  font-weight: 400;
+  color: var(--sotm-mute);
+}
+.sotm-facts dd {
+  color: var(--sotm-ink);
+  overflow-wrap: anywhere;
+}
+.sotm-facts a { color: var(--sotm-ink); text-decoration: underline; text-underline-offset: 3px; }
+.sotm-facts a:hover { color: var(--sotm-accent-ink); }
+
+/* Extensions */
+.sotm-extensions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sotm-extensions a {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--sotm-line);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  color: var(--sotm-ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.sotm-extensions a:hover { border-color: var(--sotm-accent); color: var(--sotm-accent-ink); }
+.sotm-ext-count { margin-left: 6px; color: var(--sotm-mute); font-variant-numeric: tabular-nums; }
+.sotm-extensions-note { margin: 16px 0 0; font-size: 0.9375rem; color: var(--sotm-mute); }
+
+/* Share, and nominate the next site */
+.sotm-cta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+@media (min-width: 992px) {
+  .sotm-cta { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; }
+}
+.sotm-cta p { margin: 0 0 20px; max-width: 40rem; font-size: 1.0625rem; line-height: 1.6; color: var(--sotm-mute); }
+.sotm-cta .sotm-heading { margin-bottom: 12px; }
+.sotm-nominate {
+  padding: 28px;
+  border-radius: var(--sotm-radius);
+  background: var(--sotm-faint);
+}
+.sotm-share { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sotm-share .btn { display: inline-flex; align-items: center; gap: 8px; }
+.sotm-share .btn[hidden] { display: none; }
+
+/* More from the portal */
+.sotm-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sotm-line);
+}
+.sotm-links li { border-bottom: 1px solid var(--sotm-line); }
+.sotm-links a {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 20px;
+  padding: 20px 0;
+  color: var(--sotm-text);
+  text-decoration: none;
+}
+@media (min-width: 768px) {
+  .sotm-links a { grid-template-columns: 160px minmax(0, 1fr) auto; gap: 4px 24px; }
+}
+/* The resource's thumbnail from webpage_view_plus_thumbnails (a copy of
+   the page, the PDF's first page or a picked image), else its format icon
+   in a box of the same size so the rows keep one column. */
+.sotm-link-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-row: 1 / span 3;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--sotm-line);
+  border-radius: var(--sotm-radius-sm);
+  overflow: hidden;
+  background: var(--sotm-faint);
+  transition: border-color 0.15s ease;
+}
+.sotm-link-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.sotm-link-thumb.is-logo img { object-fit: contain; padding: 12px; }
+.sotm-link-thumb .fa { font-size: 1.5rem; color: var(--sotm-mute); }
+.sotm-links a:hover .sotm-link-thumb { border-color: var(--sotm-accent); }
+.sotm-link-name {
+  padding-top: 4px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--sotm-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.sotm-link-desc { grid-column: 2; font-size: 0.9375rem; color: var(--sotm-mute); }
+.sotm-link-meta { grid-column: 2; font-size: 0.9375rem; color: var(--sotm-mute); }
+@media (min-width: 768px) {
+  .sotm-link-meta { grid-column: 3; grid-row: 1; padding-top: 4px; text-align: right; }
+}
+.sotm-links a:hover .sotm-link-name { color: var(--sotm-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Discussion: the forum thread's first post in the page's own type, and a
+   side column with the replies Discourse embeds, a note and the way to
+   reply. Without the post (show_discourse_content off) the side column
+   takes the full width. */
+.sotm-discuss {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+@media (min-width: 992px) {
+  .sotm-discuss.has-post { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; }
+  .sotm-discuss.has-post .sotm-discuss-side { grid-column: 2; grid-row: 1; }
+  .sotm-discuss-main { grid-column: 1; grid-row: 1; }
+}
+/* On one column the post reads first, then the replies. */
+.sotm-discuss-main { order: -1; }
+.sotm-discuss-side { align-self: start; }
+.sotm-discuss-note {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--sotm-mute);
+}
+.sotm-post {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--sotm-text);
+  overflow-wrap: break-word;
+}
+.sotm-post > :first-child { margin-top: 0; }
+.sotm-post > :last-child { margin-bottom: 0; }
+.sotm-post p { margin: 0 0 1em; }
+.sotm-post h1,
+.sotm-post h2,
+.sotm-post h3,
+.sotm-post h4 {
+  margin: 1.5em 0 0.5em;
+  font-family: var(--sotm-font);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--sotm-ink);
+  text-wrap: balance;
+}
+.sotm-post a { color: var(--sotm-accent-ink); }
+.sotm-post ul,
+.sotm-post ol { margin: 0 0 1em; padding-left: 1.25em; }
+.sotm-post img { max-width: 100%; height: auto; }
+.sotm-post .lightbox-wrapper,
+.sotm-post .lightbox { display: block; margin: 1.5em 0; }
+/* Pictures in a post are lightboxed originals: fill the column. */
+.sotm-post .lightbox img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--sotm-line);
+  border-radius: var(--sotm-radius-sm);
+}
+/* Discourse prints the file name and size under each picture. */
+.sotm-post .lightbox-wrapper .meta { display: none; }
+.sotm-post img.emoji { width: 1.25em; height: 1.25em; vertical-align: -0.2em; border: 0; }
+.sotm-post blockquote {
+  margin: 1em 0;
+  padding: 16px 20px;
+  border-radius: var(--sotm-radius-sm);
+  background: var(--sotm-faint);
+  font-size: inherit;
+  color: var(--sotm-text);
+}
+.sotm-post aside.onebox {
+  margin: 1em 0;
+  padding: 16px;
+  border: 1px solid var(--sotm-line);
+  border-radius: var(--sotm-radius-sm);
+}
+/* The replies sit at the top of the side column, above the note. */
+.sotm-replies:not(:empty) { margin: 0 0 16px; }
+.sotm-replies iframe { display: block; width: 100%; border: 0; }
+
+.sotm-links a:active .sotm-link-name,
+.sotm-extensions a:active,
+.sotm-facts a:active { color: var(--sotm-accent-deep); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .sotm *,
+  .sotm *::before,
+  .sotm *::after { transition: none !important; }
+}
+  </style>
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary %}
+<div class="primary col-12" role="main">
+<div class="sotm">
+
+  {# Hero #}
+  <section class="sotm-hero{% if image_src %} has-shot{% endif %}" aria-labelledby="sotm-title">
+    <div>
+      <h1 class="sotm-title" id="sotm-title">{{ title }}</h1>
+      <p class="sotm-when">
+        <i class="fa fa-trophy" aria-hidden="true"></i>
+        {{ _('Site of the Month for {month}').format(month=month_label) }}
+      </p>
+      {# "International" and the like name no place, so they read as a scope. #}
+      {% set place = site.location if site.location and site.location|trim|lower not in ['international', 'global', 'worldwide'] else None %}
+      {% set worldwide = site.location and not place %}
+      {% if site.publisher and place %}
+        <p class="sotm-lede">{{ _('Run by {publisher} in {location}.').format(publisher=site.publisher, location=place) }}</p>
+      {% elif site.publisher and worldwide %}
+        <p class="sotm-lede">{{ _('Run by {publisher}, serving users worldwide.').format(publisher=site.publisher) }}</p>
+      {% elif site.publisher %}
+        <p class="sotm-lede">{{ _('Run by {publisher}.').format(publisher=site.publisher) }}</p>
+      {% elif place %}
+        <p class="sotm-lede">{{ _('Based in {location}.').format(location=place) }}</p>
+      {% elif worldwide %}
+        <p class="sotm-lede">{{ _('Serving users worldwide.') }}</p>
+      {% endif %}
+      <div class="sotm-actions">
+        {% if site.url %}
+          <a class="btn btn-primary" href="{{ site.url }}" target="_blank" rel="noopener">
+            <i class="fa fa-external-link" aria-hidden="true"></i> {{ _('Visit the portal') }}
+          </a>
+        {% endif %}
+        <a class="btn btn-primary" href="{{ h.url_for(site.type ~ '.read', id=site.name) }}">{{ _('View the catalog listing') }}</a>
+        {% if has_discussion %}
+          <a class="btn btn-default" href="#discussion">{{ _('Join the discussion') }}</a>
+        {% endif %}
+      </div>
+    </div>
+    {% if image_src %}
+      {% if site.url %}
+        <a class="sotm-shot" href="{{ site.url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img src="{{ image_src }}" alt="" width="1280" height="800">
+          {{ ribbon() }}
+        </a>
+      {% else %}
+        <figure class="sotm-shot">
+          <img src="{{ image_src }}" alt="{{ _('Homepage of {title}').format(title=title) }}" width="1280" height="800">
+          {{ ribbon() }}
+        </figure>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {# About #}
+  {% set facts = [] %}
+  {% if site.site_type %}{% do facts.append((_('Type'), choice_label('site_type', site.site_type), None)) %}{% endif %}
+  {% if site.region %}{% do facts.append((_('Region'), choice_label('region', site.region), None)) %}{% endif %}
+  {% if site.language %}{% do facts.append((_('Language'), choice_label('language', site.language), None)) %}{% endif %}
+  {% if site.ckan_version %}{% do facts.append((_('CKAN version'), site.ckan_version, None)) %}{% endif %}
+  {% if site.status %}{% do facts.append((_('Status'), choice_label('status', site.status), None)) %}{% endif %}
+  {% if site.num_datasets and site.num_datasets|int > 0 %}{% do facts.append((_('Datasets'), '{:,}'.format(site.num_datasets|int), None)) %}{% endif %}
+  {% if site.num_organizations and site.num_organizations|int > 0 %}{% do facts.append((_('Organizations'), '{:,}'.format(site.num_organizations|int), None)) %}{% endif %}
+  {% if site.num_groups and site.num_groups|int > 0 %}{% do facts.append((_('Groups'), '{:,}'.format(site.num_groups|int), None)) %}{% endif %}
+  {% if site.last_activity_date %}{% do facts.append((_('Last activity'), h.render_datetime(site.last_activity_date), None)) %}{% endif %}
+  {% if site.git_repo %}{% do facts.append((_('Source code'), site.git_repo.split('://')[-1].rstrip('/'), site.git_repo)) %}{% endif %}
+  {% do facts.append((_('Catalog record'), _('Full details'), h.url_for(site.type ~ '.read', id=site.name))) %}
+
+  <section class="sotm-section" aria-labelledby="sotm-about">
+    <h2 class="sotm-heading" id="sotm-about">{{ _('About the portal') }}</h2>
+    <div class="sotm-about{% if site.notes %} has-notes{% endif %}">
+      {% if site.notes %}
+        <div class="sotm-notes">{{ h.render_markdown(site.notes) }}</div>
+      {% endif %}
+      <dl class="sotm-facts">
+        {% for label, value, href in facts %}
+          <dt>{{ label }}</dt>
+          <dd>{% if href %}<a href="{{ href }}"{% if href.startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ value }}</a>{% else %}{{ value }}{% endif %}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+
+  {# Extensions #}
+  {% set extensions = (site.extensions if site.extensions is iterable and site.extensions is not string else [site.extensions])|select|list %}
+  {% if extensions %}
+  <section class="sotm-section" aria-labelledby="sotm-extensions">
+    <h2 class="sotm-heading" id="sotm-extensions">{{ ungettext('The extension it runs', 'The {num} extensions it runs', extensions|length).format(num=extensions|length) }}</h2>
+    <ul class="sotm-extensions">
+      {% for ext in extensions %}
+        {% set used = crawl.exts.get(ext) if crawl and crawl.exts else None %}
+        <li><a href="{{ h.url_for('extension.search', q=ext) }}">{{ ext }}{% if used == 1 %}<span class="sotm-ext-count">{{ _('only here') }}</span>{% elif used %}<span class="sotm-ext-count">{{ _('on {num} portals').format(num='{:,}'.format(used)) }}</span>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+    {% if crawl and crawl.exts and crawl.generated %}
+      <p class="sotm-extensions-note">{{ _('Portal counts come from the weekly crawl of CKAN portals, last run {date}.').format(date=h.render_datetime(crawl.generated)) }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {# More from the portal: every resource but the screenshots #}
+  {% set image_formats = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] %}
+  {% set links = [] %}
+  {% for res in site.resources or [] %}
+    {% if (res.is_screenshot|string|lower) not in ['true', 'on', '1', 'yes'] and(res.format or '')|lower not in image_formats %}
+      {% do links.append(res) %}
+    {% endif %}
+  {% endfor %}
+  {% if links %}
+  <section class="sotm-section" aria-labelledby="sotm-links">
+    <h2 class="sotm-heading" id="sotm-links">{{ _('More from the portal') }}</h2>
+    <ul class="sotm-links">
+      {% for res in links %}
+        {% set url = res.url or '' %}
+        {% set host = url.split('/')[2] if res.url_type != 'upload' and '://' in url else '' %}
+        {% set fmt = (res.format or '')|lower %}
+        {% if fmt == 'pdf' %}{% set icon = 'fa-file-pdf' %}
+        {% elif 'youtube' in host or 'vimeo' in host %}{% set icon = 'fa-circle-play' %}
+        {% else %}{% set icon = 'fa-link' %}{% endif %}
+        {% set thumb = h.webpageviewplus_thumbnail(site, res) if 'webpageviewplus_thumbnail' in h else None %}
+        {% set kind = (thumb.service if thumb and thumb.service else res.format) or '' %}
+        <li>
+          <a href="{{ h.url_for(site.type ~ '_resource.read', id=site.name, resource_id=res.id) }}">
+            <span class="sotm-link-thumb{% if thumb and thumb.logo %} is-logo{% endif %}" aria-hidden="true">
+              {% if thumb and thumb.src %}
+                <img src="{{ thumb.src }}" alt="" loading="lazy" width="320" height="200">
+              {% else %}
+                <i class="fa {{ icon }}"></i>
+              {% endif %}
+            </span>
+            <span class="sotm-link-name">{{ res.name or _('Unnamed resource') }}</span>
+            {% if kind or host %}
+              <span class="sotm-link-meta">{{ kind }}{% if kind and host %}, {% endif %}{{ host }}</span>
+            {% endif %}
+            {% if res.description %}
+              <span class="sotm-link-desc">{{ h.markdown_extract(res.description, extract_length=160) }}</span>
+            {% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {# Discussion #}
+  {% if has_discussion %}
+  <section class="sotm-section" id="discussion" aria-labelledby="sotm-discussion">
+    <h2 class="sotm-heading" id="sotm-discussion">{{ _('Discussion') }}</h2>
+    <div class="sotm-discuss{% if discussion.op_html %} has-post{% endif %}">
+      <aside class="sotm-discuss-side">
+        {# Discourse's embed.js fills #discourse-comments with the replies. #}
+        <div id="discourse-comments" class="sotm-replies"></div>
+        <script>
+          window.DiscourseEmbed = {
+            discourseUrl: {{ (discussion.url ~ '/')|tojson }},
+            topicId: {{ discussion.topic_id|tojson }}
+          };
+          (function () {
+            var d = document.createElement('script');
+            d.async = true;
+            d.src = window.DiscourseEmbed.discourseUrl + 'javascripts/embed.js';
+            (document.head || document.body).appendChild(d);
+          })();
+        </script>
+        <p class="sotm-discuss-note">{{ _('The conversation lives on the CKAN community forum. Replies posted there appear on this page.') }}</p>
+        <a class="btn btn-default" href="{{ discussion.topic_url }}" target="_blank" rel="noopener">
+          <i class="fa fa-comments" aria-hidden="true"></i> {{ _('Reply on the forum') }}
+        </a>
+      </aside>
+      {% if discussion.op_html %}
+        <div class="sotm-discuss-main">
+          <article class="sotm-post">{{ discussion.op_html|safe }}</article>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# Share and nominate #}
+  <section class="sotm-section sotm-cta" aria-label="{{ _('Share and nominate') }}">
+    <div>
+      <h2 class="sotm-heading">{{ _('Share this') }}</h2>
+      <p>{{ _('Tell your network about {title}.').format(title=title) }}</p>
+      <ul class="sotm-share">
+        <li>
+          <button type="button" class="btn btn-default" data-sotm-copy="{{ share_url }}" hidden>
+            <i class="fa fa-link" aria-hidden="true"></i> <span>{{ _('Copy link') }}</span>
+          </button>
+        </li>
+        <li><a class="btn btn-default" href="https://www.linkedin.com/sharing/share-offsite/?url={{ share_url|urlencode }}" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin" aria-hidden="true"></i> LinkedIn</a></li>
+        <li><a class="btn btn-default" href="https://x.com/intent/post?text={{ share_text|urlencode }}&amp;url={{ share_url|urlencode }}" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i> X</a></li>
+      </ul>
+      <p class="sr-only" role="status" data-sotm-copy-status></p>
+    </div>
+    <div class="sotm-nominate">
+      <h2 class="sotm-heading">{{ _('Nominate the next site') }}</h2>
+      <p>{{ _('Know a CKAN portal that deserves the spotlight? Tell us about it.') }}</p>
+      <a class="btn btn-primary" href="https://docs.google.com/forms/d/e/1FAIpQLSfQHmN3_LpOtI2I-f45ZMejo_r3helUaD5HdRUk9Wl-0i8C1w/viewform" target="_blank" rel="noopener">{{ _('Let us know') }}</a>
+    </div>
+    <script>
+      (function () {
+        var button = document.querySelector('[data-sotm-copy]');
+        var status = document.querySelector('[data-sotm-copy-status]');
+        if (!button || !navigator.clipboard) { return; }
+        var label = button.querySelector('span');
+        var idle = label.textContent;
+        button.hidden = false;
+        button.addEventListener('click', function () {
+          navigator.clipboard.writeText(button.getAttribute('data-sotm-copy')).then(function () {
+            label.textContent = {{ _('Link copied')|tojson }};
+            status.textContent = {{ _('Link copied')|tojson }};
+            setTimeout(function () { label.textContent = idle; status.textContent = ''; }, 2000);
+          });
+        });
+      })();
+    </script>
+  </section>
+
+</div>
+</div>
+{% endblock %}

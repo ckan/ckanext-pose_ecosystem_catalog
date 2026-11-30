@@ -1,0 +1,48 @@
+{% extends "package/search.html" %}
+
+{#
+  Every Site of the Month to date (sotm_blueprint.index), laid out like the
+  catalog's other search pages. Each pick links to its feature page.
+
+  page         the picks on this page, newest month first by default
+  total_picks  how many picks are published, before any search or filter
+#}
+
+{% block subtitle %}{{ _('Site of the Month') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active">{{ h.nav_link(_('Site of the Month'), named_route='site_of_the_month.index') }}</li>
+{% endblock %}
+
+{% block page_primary_action %}{% endblock %}
+
+{% block form %}
+  {% set facets = {
+    'fields': fields_grouped,
+    'search': search_facets,
+    'titles': facet_titles,
+    'translated_fields': translated_fields,
+    'remove_field': remove_field }
+  %}
+  {% set sorting = [
+    (_('Newest month'), 'month desc'),
+    (_('Oldest month'), 'month asc'),
+    (_('Name Ascending'), 'title_string asc'),
+    (_('Name Descending'), 'title_string desc') ]
+  %}
+  {% snippet 'site_of_the_month/snippets/search_form.html', form_id='sotm-search-form', type='site', query=q, sorting=sorting, sorting_selected=sort_by_selected, count=page.item_count, placeholder=_('Search Sites of the Month...'), facets=facets, show_empty=request.args, error=query_error, fields=fields, no_bottom_border=true, total_picks=total_picks %}
+{% endblock %}
+
+{% block package_search_results_list %}
+  {% if page.items %}
+    <ul class="dataset-list list-unstyled">
+      {% for package in page.items %}
+        {% snippet 'snippets/package_item.html', package=package, item_url=h.url_for('site_of_the_month.read', month=package.sotm_month) %}
+      {% endfor %}
+    </ul>
+  {% elif not total_picks %}
+    <p class="empty">{{ _('No site has been featured yet. Each month one CKAN portal from the catalog is featured here.') }}</p>
+  {% endif %}
+{% endblock %}
+
+{% block package_search_results_api %}{% endblock %}
