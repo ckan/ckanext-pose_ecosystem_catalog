@@ -3,7 +3,8 @@
 {% set title = package.title or package.name %}
 {% set note_type = note_type or 'updated' %}
 
-{% set package_url = h.url_for(package.type ~ '.read', id=package.name) %}
+{# item_url lets a listing link somewhere other than the record itself. #}
+{% set package_url = item_url or h.url_for(package.type ~ '.read', id=package.name) %}
 {% set detailed_info = h.markdown_extract(package.detailed_info, extract_length=180) %}
 
 {% set image_url = h.get_value_from_showcase_extras(package.extras, 'image_url') %}

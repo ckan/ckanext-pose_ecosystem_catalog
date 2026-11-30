@@ -3,6 +3,7 @@ import ckan.plugins.toolkit as toolkit
 import ckanext.pose_theme.base.helpers as helper
 import ckanext.pose_theme.custom_themes.pose_theme.blueprint as view
 import ckanext.pose_theme.custom_themes.pose_theme.insights_blueprint as insights
+import ckanext.pose_theme.custom_themes.pose_theme.sotm_blueprint as sotm
 import ckanext.pose_theme.custom_themes.pose_theme.cli as cli
 import ckanext.pose_theme.custom_themes.pose_theme.validators as validators
 from ckanext.pose_theme.routes import contact
@@ -97,6 +98,7 @@ class PoseThemePlugin(plugins.SingletonPlugin):
         blueprints = view.get_blueprints()
         blueprints.extend(contact.get_blueprints())
         blueprints.extend(insights.get_blueprints())
+        blueprints.extend(sotm.get_blueprints())
         return blueprints
 
     # IMiddleware

@@ -1,6 +1,7 @@
 {% set site = h.pose_theme_get_site_of_month() %}
 {% if site %}
 {% set image_url = h.pose_theme_thumbnail_url(site) %}
+{% set sotm_url = h.url_for('site_of_the_month.read', month=site.sotm_month) %}
 <section class="section site-of-month">
   <div class="module-content">
     <div class="container">
@@ -9,7 +10,7 @@
         <i class="fa fa-trophy"></i> {{ _('Highlighted this month') }}
       </h4>
       <h2 class="heading">
-        <a href="https://ecosystem.ckan.org/dataset?q=type:site+extras_sotm_month:[*+TO+*]&sort=extras_sotm_month+desc">{{ _('Site of the Month') }}</a>
+        <a href="{{ h.url_for('site_of_the_month.index') }}">{{ _('Site of the Month') }}</a>
       </h2>
 
       <div class="sotm-layout">
@@ -17,7 +18,7 @@
         {% if image_url %}
         <div class="sotm-image-col">
           <div class="sotm-image-wrap">
-            <a href="{{ h.url_for(site.type + '.read', id=site.name) }}">
+            <a href="{{ sotm_url }}">
               {% if not image_url.startswith('http') %}
                 <img src="{{ h.get_image_url(image_url) }}" alt="{{ site.title }}" class="sotm-image">
               {% else %}
@@ -34,7 +35,7 @@
 
         <div class="sotm-body">
           <h3 class="sotm-title">
-            <a href="{{ h.url_for(site.type + '.read', id=site.name) }}">{{ site.title or site.name }}</a>
+            <a href="{{ sotm_url }}">{{ site.title or site.name }}</a>
           </h3>
 
           <div class="sotm-meta">
@@ -62,8 +63,8 @@
               <i class="fa fa-external-link"></i> {{ _('Visit Site') }}
             </a>
             {% endif %}
-            <a class="btn btn-default" href="{{ h.url_for(site.type + '.read', id=site.name) }}">
-              {{ _('View Details') }}
+            <a class="btn btn-default" href="{{ sotm_url }}">
+              {{ _('Read the feature') }}
             </a>
           </div>
         </div>

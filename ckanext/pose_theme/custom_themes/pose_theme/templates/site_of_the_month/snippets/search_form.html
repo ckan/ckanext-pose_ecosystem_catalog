@@ -1,0 +1,19 @@
+{% extends "snippets/search_form.html" %}
+
+{% block search_title %}
+  <h1>
+  {%- if error -%}
+    {{ _('Error') }}
+  {%- elif query -%}
+    {%- if count -%}
+      {{ ungettext("{number} Site of the Month found for '{query}'", "{number} Sites of the Month found for '{query}'", count).format(number=h.localised_number(count), query=query) }}
+    {%- else -%}
+      {{ _("No Sites of the Month found for '{query}'").format(query=query) }}
+    {%- endif -%}
+  {%- elif count -%}
+    {{ ungettext('{number} Site of the Month', '{number} Sites of the Month', count).format(number=h.localised_number(count)) }}
+  {%- else -%}
+    {{ _('No Sites of the Month found') }}
+  {%- endif -%}
+  </h1>
+{% endblock %}
