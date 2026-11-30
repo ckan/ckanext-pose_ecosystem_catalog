@@ -4,6 +4,7 @@ import ckanext.pose_theme.base.helpers as helper
 import ckanext.pose_theme.custom_themes.pose_theme.blueprint as view
 import ckanext.pose_theme.custom_themes.pose_theme.insights_blueprint as insights
 import ckanext.pose_theme.custom_themes.pose_theme.cli as cli
+import ckanext.pose_theme.custom_themes.pose_theme.validators as validators
 from ckanext.pose_theme.routes import contact
 
 # ckanext-discourse stores the topic id it creates on the package via
@@ -14,7 +15,7 @@ from ckanext.pose_theme.routes import contact
 TOPIC_ID_FIELD = {
     'field_name': 'topic_id',
     'label': 'Topic ID',
-    'validators': 'ignore_missing',
+    'validators': 'pose_keep_topic_id ignore_missing',
     'form_snippet': None,
     'display_snippet': None,
 }
@@ -37,6 +38,7 @@ class PoseThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IPackageController, inherit=True)
     plugins.implements(plugins.IConfigurable)
     plugins.implements(plugins.IMiddleware, inherit=True)
+    plugins.implements(plugins.IValidators)
 
     # IFacets
     def dataset_facets(self, facets_dict, package_type):
@@ -117,22 +119,11 @@ class PoseThemePlugin(plugins.SingletonPlugin):
             return
         add_topic_id_field(schema)
 
-    # IPackageController
-    def before_dataset_update(self, context, data_dict):
-        # topic_id has no form snippet, so an ordinary edit-form save
-        # submits without it and validation would drop the extra,
-        # unlinking the Discourse topic. Carry the stored value over.
-        if data_dict.get('topic_id') or not data_dict.get('id'):
-            return data_dict
-        try:
-            current = toolkit.get_action('package_show')(
-                {'ignore_auth': True}, {'id': data_dict['id']})
-        except Exception:
-            return data_dict
-        if current.get('topic_id'):
-            data_dict['topic_id'] = current['topic_id']
-        return data_dict
+    # IValidators
+    def get_validators(self):
+        return {'pose_keep_topic_id': validators.pose_keep_topic_id}
 
+    # IPackageController
     def after_dataset_show(self, context, pkg_dict):
         # Ensure topic_id is present so ckanext-discourse doesn't crash on
         # site/extension/tool packages that were saved before the field existed.
