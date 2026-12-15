@@ -1,15 +1,15 @@
 ---
 name: Submit CKAN Site
-about: Submit your CKAN site to be featured
+about: Submit any CKAN site to be listed, whether you run it or not
 title: "[SITE]"
 labels: ''
 assignees: ''
 
 ---
 
-## 📥 Submit Your CKAN Site
+## 📥 Submit a CKAN Site
 
-Help grow the CKAN ecosystem! Submit your CKAN site to be featured in the catalog.
+Help grow the CKAN ecosystem! Submit any public or private CKAN site that is missing from the catalog. You don't need to run the site to submit it.
 
 **Required fields are marked with `*`.**
 
@@ -24,18 +24,29 @@ Help grow the CKAN ecosystem! Submit your CKAN site to be featured in the catalo
 
 ---
 
+### * Your Relationship to the Site
+_Select one_
+
+- [ ] I run or maintain this site
+- [ ] I work for the organization that operates it
+- [ ] I'm not affiliated with it (third-party submission)
+
+> Not affiliated? Fill in what you can find publicly and leave the rest blank.
+
+---
+
 ### * Site Name
-> The name of your CKAN site or portal.
+> The name of the CKAN site or portal.
 
 ---
 
 ### * Site URL
-> The public URL of your CKAN instance.
+> The URL of the CKAN instance.
 
 ---
 
 ### * Description
-> Briefly describe your CKAN site, including:
+> Briefly describe the CKAN site, including:
 > - Types of data published  
 > - Target audience  
 > - Key features or customizations  
