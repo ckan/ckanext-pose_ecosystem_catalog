@@ -9,6 +9,7 @@
         <p>{{ _('Are you sure you want to delete {group} - {name}?').format(group=group_alias, name=group_dict.name) }}</p>
         <p class="form-actions">
           <form id="group-confirm-delete-form" action="{{ group_delete_action }}" method="post">
+            {{ h.csrf_input() if 'csrf_input' in h }}
             <button class="btn btn-danger" type="submit" name="cancel" >{{ _('Cancel') }}</button>
             <button class="btn btn-primary" type="submit" name="delete" >{{ _('Confirm Delete') }}</button>
           </form>

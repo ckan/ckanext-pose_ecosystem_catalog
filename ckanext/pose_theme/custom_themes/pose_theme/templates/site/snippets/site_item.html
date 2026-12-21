@@ -51,7 +51,7 @@ show_remove    - If True, show the remove button to remove site/dataset associat
       </a>
     {% endblock %}
     {% if show_remove %}
-      <form method="post"><input type="hidden" value="{{ package.id }}" name="remove_site_id" /><input value="{{ _('Remove') }}" type="submit" class="btn btn-danger btn-small media-edit" title="{{ _('Remove dataset from this site') }}"/></form>
+      <form method="post">{{ h.csrf_input() if 'csrf_input' in h }}<input type="hidden" value="{{ package.id }}" name="remove_site_id" /><input value="{{ _('Remove') }}" type="submit" class="btn btn-danger btn-small media-edit" title="{{ _('Remove dataset from this site') }}"/></form>
     {% endif %}
   {% endblock %}
 </li>
